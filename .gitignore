@@ -1,24 +1,4 @@
-# Environment variables
 .env
-.env.*
-
-# Python virtual environment
 venv/
-.venv/
-
-# Python cache
 __pycache__/
 *.pyc
-
-# Temporary files
-temp/
-tmp/
-
-# IDE files
-.vscode/
-
-# Logs
-*.log
-
-# Jupyter checkpoints
-.ipynb_checkpoints/

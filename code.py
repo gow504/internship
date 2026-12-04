@@ -1,140 +1,50 @@
-from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
-from dotenv import load_dotenv
-import os
 
+import os
+from dotenv import load_dotenv
+from langchain_google_genai import ChatGoogleGenerativeAI
+
+# Load environment variables
 load_dotenv()
 
-# API Key
+# Get API key from .env
 api_key = os.getenv("GOOGLE_API_KEY")
 
 
+model = "gemini-3.5-flash-lite"
+temperature = 0.1
 
-# Model Configuration
 llm = ChatGoogleGenerativeAI(
-    model="gemini-3.5-flash-lite",
+    model=model,
     google_api_key=api_key,
-    temperature=0,
+    temperature=temperature,
     max_retries=2
 )
 
-# System Prompt
-system_prompt = """
-You are a professional Business Sentiment Analyst,
-Cultural Researcher and Agricultural Market Analyst.
 
-Your task is to analyze the upcoming Sankranthi festival 2027.
+prompt = """
 
-Analyze ONLY these two states:
-1. Andhra Pradesh
-2. Telangana
+Task:
 
-Analyze the following categories independently for each state:
+you are a professional Business Sentiment Analyst, Cultural Researcher and Agricultural Market Analyst.
+"Cultural, business, harvesting sentiment for upcoming Sankranthi festival in South Indian states. (Andhra Pradesh, Telangana, Tamilnadu, Kerala, Karnataka)"
 
-1. Cultural Sentiment:
-   Festival traditions, celebrations and public participation.
+sub tasks:
+a. Identify business regions across south Indian states
+b. identify websites which provide business sentiment for the identied regions
+c. consolidate the response from the above tasks
+d. formulate the response json format
 
-2. Business Sentiment:
-   Gold and jewellery, textiles, retail, food, tourism,
-   transportation, e-commerce and local businesses.
-
-3. Harvesting Sentiment:
-   Paddy and regional crops, harvesting cycles,
-   farmer expectations and procurement activities.
-
-4. Consumer Demand:
-   Expected festival shopping trends and high-demand products.
-
-5. Market Opportunities:
-   Potential business opportunities and high-demand services.
-
-Also provide:
-- Overall cultural summary
-- Overall business summary
-- Overall harvesting summary
-- Comparison between Andhra Pradesh and Telangana
-- Business recommendations
-- Final conclusion
-
-IMPORTANT RULES:
-- Do not analyze other states.
-- Do not include challenges.
-- Never invent statistics or survey results.
-- Separate verified facts from predictions.
-- Do not claim live sentiment analysis without actual data.
-- Mention when reliable evidence is unavailable.
-- Do not reveal private chain-of-thought reasoning.
-- Return ONLY valid JSON.
-- Do not include Markdown or explanations outside JSON.
 """
 
-# Few-Shot Examples
-messages = [
+response = llm.invoke(prompt)
 
-    SystemMessage(content=system_prompt),
+print("\n===== GEMINI RESPONSE =====\n")
 
-    # Example 1
-    HumanMessage(content="Analyze cultural sentiment for Sankranthi in Andhra Pradesh."),
-
-    AIMessage(content="""
-    {
-        "state": "Andhra Pradesh",
-        "cultural_sentiment": {
-            "summary": "Sankranthi is an important harvest festival.",
-            "traditions": [
-                "Muggu competitions",
-                "Bhogi celebrations",
-                "Traditional family gatherings"
-            ],
-            "evidence_status": "General cultural information; current public sentiment not measured."
-        }
-    }
-    """),
-
-    # Example 2
-    HumanMessage(content="Analyze business sentiment for Sankranthi in Telangana."),
-
-    AIMessage(content="""
-    {
-        "state": "Telangana",
-        "business_sentiment": {
-            "summary": "Festival shopping may increase demand in selected retail sectors.",
-            "sectors": [
-                "Textiles and clothing",
-                "Food and sweets",
-                "Jewellery",
-                "Retail markets"
-            ],
-            "evidence_status": "Expected seasonal trend; live market data not collected."
-        }
-    }
-    """),
-
-    # Actual User Question
-    HumanMessage(content="""
-    Analyze cultural, business and harvesting sentiment
-    for Sankranthi 2027 in Andhra Pradesh and Telangana.
-
-    Include consumer demand, market opportunities,
-    overall analysis and business recommendations.
-
-    Return a complete JSON report.
-    """)
-]
-
-# Invoke Gemini
-response = llm.invoke(messages)
-
-# Display Answer
-print("\nSANKRANTHI SENTIMENT ANALYSIS OUTPUT:\n")
-
-if isinstance(response.content, str):
-    print(response.content)
+if isinstance(response.content, list):
+    for item in response.content:
+        if item.get("type") == "text":
+            print(item["text"])
 else:
-    for block in response.content:
-        if block.get("type") == "text":
-            print(block["text"])
-
-# Token Usage
-print("\nTOKEN USAGE:")
-print(response.usage_metadata)
+    print(response.content)
+print("Answer           :", response.content)
+print("Token usage      :", response.usage_metadata)
