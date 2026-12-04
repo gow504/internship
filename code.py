@@ -1,95 +1,140 @@
 from langchain_google_genai import ChatGoogleGenerativeAI
-model = "gemini-3.5-flash-lite"
-api_key ="AQ.Ab8RN6IKLTaWFWWFv-UXAusrv7x3ARPr2UzLHE1JMqNWnL6egg"
+from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
+from dotenv import load_dotenv
+import os
 
-temperature = 0.1
+load_dotenv()
 
-llm= ChatGoogleGenerativeAI(
-        model=model,
-        google_api_key=api_key,
-        temperature=0.8,
-        max_retries=2,  # helps with occasional free-tier rate limits
-    )
-
-response = llm.invoke('''iia you are business sentiment analyzer expert
-you identify the business sentiment during sankranti festival in andhra pradesh and telangana states in india
-1.identify the business regions
-2.identify the websities
-3.consolidate the data
-give the best prompt for this i am practicing the chain of thought prompt
-
-rules : 
-1.give in strucutre way 
-2.if incase any headings are there give in bullet points and bold''')
-
-print("Type of response :", type(response).__name__)  # AIMessage
-print("Answer           :", response.content)
-print("Token usage      :", response.usage_metadata)
+# API Key
+api_key = os.getenv("GOOGLE_API_KEY")
 
 
 
-# from langchain_google_genai import ChatGoogleGenerativeAI
-# from langchain_core.messages import SystemMessage, HumanMessage
+# Model Configuration
+llm = ChatGoogleGenerativeAI(
+    model="gemini-3.5-flash-lite",
+    google_api_key=api_key,
+    temperature=0,
+    max_retries=2
+)
 
-# from dotenv import load_dotenv
+# System Prompt
+system_prompt = """
+You are a professional Business Sentiment Analyst,
+Cultural Researcher and Agricultural Market Analyst.
 
-# load_dotenv()
+Your task is to analyze the upcoming Sankranthi festival 2027.
 
-# # Get API key
-# api_key = "AQ.Ab8RN6IRkTs-rSwoISTT-Rz37fCKEkpZDM0CJnhXeDsQPP_SMA"
+Analyze ONLY these two states:
+1. Andhra Pradesh
+2. Telangana
 
-# # Model configuration
-# model = "gemini-3.5-flash-lite"
+Analyze the following categories independently for each state:
 
-# llm = ChatGoogleGenerativeAI(
-#     model=model,
-#     google_api_key=api_key,
-#     max_retries=2,
-#     temperature=0.1
-# )
+1. Cultural Sentiment:
+   Festival traditions, celebrations and public participation.
 
-# # System prompt
-# system_prompt = """
-# You are a programming tutor.
+2. Business Sentiment:
+   Gold and jewellery, textiles, retail, food, tourism,
+   transportation, e-commerce and local businesses.
 
-# Always generate answers using this exact structure:
+3. Harvesting Sentiment:
+   Paddy and regional crops, harvesting cycles,
+   farmer expectations and procurement activities.
 
+4. Consumer Demand:
+   Expected festival shopping trends and high-demand products.
 
-# 3. C++ Program:
-# 4. Java Program:
+5. Market Opportunities:
+   Potential business opportunities and high-demand services.
 
+Also provide:
+- Overall cultural summary
+- Overall business summary
+- Overall harvesting summary
+- Comparison between Andhra Pradesh and Telangana
+- Business recommendations
+- Final conclusion
 
-# Rules:
-# - Use simple English.
-# - Provide complete executable code.
+IMPORTANT RULES:
+- Do not analyze other states.
+- Do not include challenges.
+- Never invent statistics or survey results.
+- Separate verified facts from predictions.
+- Do not claim live sentiment analysis without actual data.
+- Mention when reliable evidence is unavailable.
+- Do not reveal private chain-of-thought reasoning.
+- Return ONLY valid JSON.
+- Do not include Markdown or explanations outside JSON.
+"""
 
-# """
+# Few-Shot Examples
+messages = [
 
-# # User prompt
-# user_prompt = """
-# Write a program to check whether a number is even or odd
-# in C and Java.
-# """
+    SystemMessage(content=system_prompt),
 
-# # Invoke LLM
-# response = llm.invoke([
-#     SystemMessage(content=system_prompt),
-#     HumanMessage(content=user_prompt)
-# ])
+    # Example 1
+    HumanMessage(content="Analyze cultural sentiment for Sankranthi in Andhra Pradesh."),
 
-# # Display response
-# print("\nANSWER:\n")
+    AIMessage(content="""
+    {
+        "state": "Andhra Pradesh",
+        "cultural_sentiment": {
+            "summary": "Sankranthi is an important harvest festival.",
+            "traditions": [
+                "Muggu competitions",
+                "Bhogi celebrations",
+                "Traditional family gatherings"
+            ],
+            "evidence_status": "General cultural information; current public sentiment not measured."
+        }
+    }
+    """),
 
-# if isinstance(response.content, str):
-#     print(response.content)
-# else:
-#     for block in response.content:
-#         if block.get("type") == "text":
-#             print(block["text"])
+    # Example 2
+    HumanMessage(content="Analyze business sentiment for Sankranthi in Telangana."),
 
+    AIMessage(content="""
+    {
+        "state": "Telangana",
+        "business_sentiment": {
+            "summary": "Festival shopping may increase demand in selected retail sectors.",
+            "sectors": [
+                "Textiles and clothing",
+                "Food and sweets",
+                "Jewellery",
+                "Retail markets"
+            ],
+            "evidence_status": "Expected seasonal trend; live market data not collected."
+        }
+    }
+    """),
 
-# print("Type of response :", type(response).__name__)  # AIMessage
-# print("Answer           :", response.content)
-# print("Token usage      :", response.usage_metadata)
+    # Actual User Question
+    HumanMessage(content="""
+    Analyze cultural, business and harvesting sentiment
+    for Sankranthi 2027 in Andhra Pradesh and Telangana.
 
+    Include consumer demand, market opportunities,
+    overall analysis and business recommendations.
 
+    Return a complete JSON report.
+    """)
+]
+
+# Invoke Gemini
+response = llm.invoke(messages)
+
+# Display Answer
+print("\nSANKRANTHI SENTIMENT ANALYSIS OUTPUT:\n")
+
+if isinstance(response.content, str):
+    print(response.content)
+else:
+    for block in response.content:
+        if block.get("type") == "text":
+            print(block["text"])
+
+# Token Usage
+print("\nTOKEN USAGE:")
+print(response.usage_metadata)
